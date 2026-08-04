@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Formal verification report — BillboardPortal</title>
+<style>
+:root {
+    --bg: #ffffff;
+    --fg: #1d2125;
+    --muted-fg: #5b6770;
+    --border: #e4e8ec;
+    --bg-card: #fafbfc;
+    --bg-pre: #f4f6f8;
+    --link: #1a73e8;
+    --ok-fg: #0a6b2a;
+    --ok-bg: #e6f6ec;
+    --bad-fg: #a8071a;
+    --bad-bg: #fde7e9;
+    --warn-fg: #8a5500;
+    --warn-bg: #fff1d6;
+    --info-fg: #054a8c;
+    --info-bg: #e3effb;
+    --muted-bg: #eef0f3;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+    font-size: 14px;
+}
+.container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 28px 48px;
+}
+.muted { color: var(--muted-fg); }
+header.report-head {
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+}
+header.report-head h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 600;
+}
+header.report-head .subtitle {
+    color: var(--muted-fg);
+    font-size: 13px;
+}
+.meta-grid {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 18px;
+    margin-top: 14px;
+    font-size: 13px;
+}
+.meta-grid dt {
+    color: var(--muted-fg);
+    font-weight: 500;
+    margin: 0;
+}
+.meta-grid dd {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    word-break: break-all;
+}
+.counts-label {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--muted-fg);
+}
+.counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+.count-chip {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 12.5px;
+    color: var(--muted-fg);
+    background: var(--bg-card);
+}
+.count-chip strong {
+    color: var(--fg);
+    margin-left: 4px;
+}
+section.prop, section.gaps {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+}
+section.prop h2, section.gaps h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+section.prop h2 .id {
+    color: var(--muted-fg);
+    font-weight: 500;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+}
+section.prop .desc {
+    color: var(--fg);
+    margin: 8px 0 12px;
+}
+.badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.badge-ok    { color: var(--ok-fg);    background: var(--ok-bg); }
+.badge-bad   { color: var(--bad-fg);   background: var(--bad-bg); }
+.badge-warn  { color: var(--warn-fg);  background: var(--warn-bg); }
+.badge-info  { color: var(--info-fg);  background: var(--info-bg); }
+.badge-muted { color: var(--muted-fg); background: var(--muted-bg); }
+table.rules {
+    width: 100%;
+    max-width: 100%;
+    /* Fixed layout keeps the long rule names and description prose inside the
+       container instead of widening the page. */
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-top: 4px;
+    font-size: 13px;
+}
+table.rules th, table.rules td {
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    vertical-align: top;
+    /* Rule names are long single tokens and descriptions contain unbroken
+       signatures; both must be breakable for the fixed layout to hold. */
+    overflow-wrap: anywhere;
+}
+table.rules th:nth-child(1) { width: 24%; }
+table.rules th:nth-child(2) { width: 96px; }
+table.rules th:nth-child(4) { width: 64px; }
+table.rules th {
+    color: var(--muted-fg);
+    font-weight: 500;
+    background: var(--bg);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+table.rules td.col-name {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    white-space: normal;
+    width: 24%;
+}
+table.rules td.col-status { white-space: nowrap; width: 96px; }
+table.rules td.col-link { width: 64px; white-space: nowrap; }
+table.rules td.col-link a { color: var(--link); text-decoration: none; font-size: 12px; }
+table.rules td.col-link a:hover { text-decoration: underline; }
+section.gaps h3 {
+    margin: 18px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+section.gaps h3:first-of-type { margin-top: 8px; }
+section.gaps h4 {
+    margin: 14px 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+}
+ul.claims { margin: 4px 0 0 18px; padding: 0; font-size: 13px; }
+ul.claims li { margin-bottom: 4px; }
+.sort-tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 3px;
+    background: var(--bg-pre);
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    color: var(--muted-fg);
+}
+footer.report-foot {
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted-fg);
+}
+.warnings {
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 14px 0;
+    font-size: 13px;
+}
+.warnings ul { margin: 4px 0 0 18px; padding: 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header class="report-head">
+  <h1>Formal verification report — BillboardPortal</h1>
+  <div class="subtitle">
+    42 properties &middot;
+    51 CVL rules &middot;
+    1 high-level properties
+  </div>
+  <dl class="meta-grid">
+    <dt>Contract</dt><dd>BillboardPortal</dd>
+    <dt>Run timestamp</dt><dd>2026-08-04T17:07:15.829289+00:00</dd>
+    <dt>Prover runs</dt>
+    <dd><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">Deposit Management</a><a href="https://prover.certora.com/output/60724/298c4158b2a64121831e26699faae9e5?anonymousKey=b39b8f1cf25eaaf48323d6bf55e3dcf0367641ed" target="_blank" rel="noopener">Structural Invariants</a><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">Withdrawal Management</a>
+    </dd>
+  </dl>
+  <div class="counts-label">Rule outcomes:</div>
+  <div class="counts"><span class="count-chip"><span class="badge badge-ok">Verified</span><strong>43</strong></span><span class="count-chip"><span class="badge badge-bad">Violated</span><strong>8</strong></span>
+  </div>
+  <div class="counts-label">High-level property outcomes:</div>
+  <div class="counts"><span class="count-chip"><span class="badge badge-bad">Violated</span><strong>1</strong></span>
+  </div>
+</header>
+<section class="prop" id="general">
+  <h2><span class="id">general</span> General <span class="badge badge-bad">Violated</span></h2>
+  <p class="desc">All properties.</p>
+  <table class="rules">
+    <thead><tr><th>Rule</th><th>Status</th><th>Description</th><th></th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="col-name">total_deposited_equals_sum_of_deposits<span class="muted">:243</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>At all times, totalDeposited equals the sum of deposits[a] over all addresses a. Any deposit path that adds to one without the other (or that increments totalDeposited by an amount different from the amount recorded in the caller&#39;s slot) breaks the portal&#39;s accounting and, on the withdraw side, can make totalDeposited underflow or permanently over-report liabilities.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">portal_balance_covers_recorded_deposits<span class="muted">:249</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>address(this).balance &gt;= totalDeposited (equivalently, &gt;= the sum of all deposits[] entries) at all times: every recorded deposit must be fully backed by ETH actually held by the portal, so any set of depositors can be paid the exact amount recorded for them.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_revert_characteristic<span class="muted">:299</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>
+          <ul class="claims"><li>deposit() must revert whenever msg.value &lt; MIN_DEPOSIT, i.e. no deposit record may ever be created with an amount below the configured minimum.</li><li>deposit() must revert whenever msg.value &gt; type(uint128).max, since the amount is bridged into an L2 u128 note field; accepting a larger value would let the L1-recorded amount differ from the L2-claimable amount by truncation.</li><li>deposit() must revert whenever deposits[msg.sender] != 0, so that an address can never hold more than one active deposit at a time and can never overwrite/extend an existing record.</li><li>deposit(_secretHash) must NOT revert whenever the caller&#39;s precondition set is satisfied: deposits[msg.sender] == 0 and MIN_DEPOSIT &lt;= msg.value &lt;= type(uint128).max (assuming the Inbox accepts the well-formed message). In particular, no unrelated portal state — the magnitude of totalDeposited, the number/size of other addresses&#39; deposit records, the amount of ETH already held by the portal, or whether msg.sender is a contract — may cause an otherwise-valid deposit to fail, and no third party&#39;s transaction may put the portal into a state where a valid deposit reverts. This is the completeness counterpart to the three mandated revert conditions; a violation means the sole entry point of the bridge can be denied to honest users (griefing / permanent DoS) even though the design admits the deposit.</li></ul>
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">nonzero_deposit_at_least_min_deposit<span class="muted">:268</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>deposit() must revert whenever msg.value &lt; MIN_DEPOSIT, i.e. no deposit record may ever be created with an amount below the configured minimum.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_fits_in_uint128<span class="muted">:271</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>deposit() must revert whenever msg.value &gt; type(uint128).max, since the amount is bridged into an L2 u128 note field; accepting a larger value would let the L1-recorded amount differ from the L2-claimable amount by truncation.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_records_exact_msg_value<span class="muted">:330</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>
+          <ul class="claims"><li>On a successful deposit(), deposits[msg.sender] becomes exactly msg.value (its prior value having been 0) and totalDeposited increases by exactly msg.value; no other storage-visible deposit amount changes.</li><li>A successful deposit() leaves deposits[x] unchanged for every x != msg.sender. More generally, deposits[x] may only change in a transaction where msg.sender == x, so no third party can occupy, inflate, or clear another address&#39;s deposit slot (occupying it would deny that address the ability to deposit; clearing it would strand the funds).</li></ul>
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_does_not_touch_other_accounts<span class="muted">:57</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>A successful deposit() leaves deposits[x] unchanged for every x != msg.sender. More generally, deposits[x] may only change in a transaction where msg.sender == x, so no third party can occupy, inflate, or clear another address&#39;s deposit slot (occupying it would deny that address the ability to deposit; clearing it would strand the funds).
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_lock_actually_engages<span class="muted">:389</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>After any successful deposit(), deposits[msg.sender] must be nonzero, so that a subsequent deposit() by the same caller reverts. The single-active-deposit rate limit must be armed by every accepted deposit, with no accepted amount that leaves the slot indistinguishable from &#39;no deposit&#39;.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">inbox_message_arguments_wellformed<span class="muted">:413</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>A successful deposit() must perform exactly one INBOX.sendL2Message call, with the recipient L2Actor equal to (L2_CONTRACT, VERSION) and the secretHash argument equal to the caller-supplied _secretHash verbatim. Sending to a different actor/version, or altering the secret hash, would make the message unclaimable by the depositor or claimable by an unintended L2 contract.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">content_hash_binds_caller_and_recorded_amount<span class="muted">:451</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The content passed to the Inbox must be the deposit message hash over (depositor = msg.sender encoded as bytes32 of its uint160 value, amount = the exact value written into deposits[msg.sender]). Consequently no caller can produce a claimable message crediting an address other than itself, and the amount claimable on L2 can never exceed or fall below the amount recorded on L1.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_record_content_is_canonical_claim_message<span class="muted">:78</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>
+          <ul class="claims"><li>The content passed to the Inbox must be the deposit message hash over (depositor = msg.sender encoded as bytes32 of its uint160 value, amount = the exact value written into deposits[msg.sender]). Consequently no caller can produce a claimable message crediting an address other than itself, and the amount claimable on L2 can never exceed or fall below the amount recorded on L1.</li><li>Creation of a deposit record and emission of the L1-&gt;L2 claim message must be inseparable, in BOTH directions, over the contract&#39;s whole method surface: (a) any execution in which deposits[a] increases from 0 to v must, within that same execution, perform exactly one INBOX.sendL2Message whose content equals sha256ToField(abi.encodeWithSignature(&#34;claim_deposit(bytes32,uint256)&#34;, bytes32(uint256(uint160(a))), v)); and (b) the portal must never call INBOX.sendL2Message in an execution that does not create exactly such a record -- in particular receive()/fallback, withdraw(), and any other entry point must neither credit deposits[] / increase totalDeposited nor enqueue a claim_deposit message. Violating (a) means ETH is accepted and recorded but no L2 DepositNote can ever be created, so no L2-&gt;L1 withdraw message can ever exist and the depositor&#39;s ETH is permanently locked; violating (b) means a claimable L2 DepositNote (i.e. posting rights in the rate-limited billboard) exists with no ETH staked behind it, or a credit is created that bypassed the MIN_DEPOSIT / uint128 / one-active-deposit validation.</li></ul>
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_reentrancy_cannot_double_credit<span class="muted">:489</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>deposit() must commit all its storage mutations (deposits[msg.sender], totalDeposited) before making the external INBOX.sendL2Message call, so that a reentrant call originating from that external callee (the INBOX address is whatever the externally supplied ROLLUP returned at construction) cannot observe deposits[msg.sender] == 0 and obtain two active deposit records or two claimable L1-&gt;L2 messages for a single ETH payment, nor leave totalDeposited inconsistent with the sum of deposits.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">zero_minimum_deposit_bypasses_rate_limit<span class="muted">:522</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>MIN_DEPOSIT is taken unchecked from the constructor. If it is 0, a caller can call deposit() with msg.value == 0 an unbounded number of times: deposits[msg.sender] stays 0 so the one-active-deposit check never triggers, yet each call enqueues a fresh claim_deposit L1-&gt;L2 message. That yields unlimited zero-amount L2 DepositNotes, defeating the deposit-based posting rate limit / spam protection at no cost.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">stale_cached_inbox_orphans_deposits<span class="muted">:549</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>The Inbox address is snapshotted once at construction (INBOX = ROLLUP.getInbox()) and never refreshed, whereas the withdrawal path re-reads ROLLUP.getOutbox() dynamically on every call. The rollup holds its inbox address in mutable storage (rollupStore.config.inbox), so the inbox the rollup actually consumes can diverge from the portal&#39;s cached INBOX. After such a divergence deposit() still succeeds — it accepts the ETH and writes deposits[msg.sender] — but the L1-&gt;L2 message is enqueued in an inbox that is never consumed, so no L2 DepositNote can ever be created, no L2-&gt;L1 withdraw message can ever be produced, and withdraw() can never succeed: the depositor&#39;s ETH is permanently locked while the L1 record advertises a claimable deposit. Checkable form: every successful deposit must occur in a state where INBOX == ROLLUP.getInbox() (or the message target must be resolved dynamically).
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">cross_function_reentrancy_deposit_during_withdraw_callback<span class="muted">:564</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>withdraw() pays out with a raw msg.sender.call{value: amount}(&#34;&#34;), handing control to the depositor while the withdraw frame is still live and after deposits[caller] has been zeroed — so deposit()&#39;s &#39;one active deposit&#39; guard is trivially satisfiable from inside that callback. Any deposit- or withdraw-side bookkeeping performed at or after the value-transfer point can therefore clobber or double-count the nested deposit: the nested deposit&#39;s record could be reset to 0 (or to a stale amount) while its ETH remains in the portal and a claimable claim_deposit message for it already exists on L2 (stranded ETH / an L2 note with no matching L1 record, making the eventual withdraw content hash unreconstructable), or totalDeposited could drift from the sum of deposits[]. The required property is that a deposit accepted inside a nested call must be recorded exactly as if it had occurred top-level, and must survive completion of the enclosing call. This is a different call graph from reentrancy originating in INBOX.sendL2Message inside deposit().
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_record_implies_inbox_message<span class="muted">:57</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>Creation of a deposit record and emission of the L1-&gt;L2 claim message must be inseparable, in BOTH directions, over the contract&#39;s whole method surface: (a) any execution in which deposits[a] increases from 0 to v must, within that same execution, perform exactly one INBOX.sendL2Message whose content equals sha256ToField(abi.encodeWithSignature(&#34;claim_deposit(bytes32,uint256)&#34;, bytes32(uint256(uint160(a))), v)); and (b) the portal must never call INBOX.sendL2Message in an execution that does not create exactly such a record -- in particular receive()/fallback, withdraw(), and any other entry point must neither credit deposits[] / increase totalDeposited nor enqueue a claim_deposit message. Violating (a) means ETH is accepted and recorded but no L2 DepositNote can ever be created, so no L2-&gt;L1 withdraw message can ever exist and the depositor&#39;s ETH is permanently locked; violating (b) means a claimable L2 DepositNote (i.e. posting rights in the rate-limited billboard) exists with no ETH staked behind it, or a credit is created that bypassed the MIN_DEPOSIT / uint128 / one-active-deposit validation.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">inbox_message_implies_deposit_record<span class="muted">:680</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>Creation of a deposit record and emission of the L1-&gt;L2 claim message must be inseparable, in BOTH directions, over the contract&#39;s whole method surface: (a) any execution in which deposits[a] increases from 0 to v must, within that same execution, perform exactly one INBOX.sendL2Message whose content equals sha256ToField(abi.encodeWithSignature(&#34;claim_deposit(bytes32,uint256)&#34;, bytes32(uint256(uint160(a))), v)); and (b) the portal must never call INBOX.sendL2Message in an execution that does not create exactly such a record -- in particular receive()/fallback, withdraw(), and any other entry point must neither credit deposits[] / increase totalDeposited nor enqueue a claim_deposit message. Violating (a) means ETH is accepted and recorded but no L2 DepositNote can ever be created, so no L2-&gt;L1 withdraw message can ever exist and the depositor&#39;s ETH is permanently locked; violating (b) means a claimable L2 DepositNote (i.e. posting rights in the rate-limited billboard) exists with no ETH staked behind it, or a credit is created that bypassed the MIN_DEPOSIT / uint128 / one-active-deposit validation.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_slot_only_cleared_by_proven_l2_withdrawal<span class="muted">:57</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The single-active-deposit gate must be re-armed only against cross-chain proof: deposits[a] may only decrease in a call made by a itself that successfully consumes an Outbox L2-&gt;L1 message whose content binds (a, exactly the amount being cleared) and that transfers exactly that amount of ETH to a; and any such decrease must go to exactly 0, never to another nonzero value. No other execution path may clear or reduce a deposit record. If the slot could be cleared without proof that the corresponding L2 DepositNote had been destroyed, a single L1 address could hold several simultaneous L2 DepositNotes backed by one ETH stake, multiplying its posting allowance and defeating the deposit-based rate limit; conversely, clearing a record without the matching payout strands the depositor&#39;s ETH in the portal forever.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/16944da6cfbf4478b9217e5d6fbecc7b?anonymousKey=104b5b6f6c2ce727a42906ad489014d82a6455df" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">total_deposited_equals_sum_of_deposits<span class="muted">:367</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>At every observable state (including states visible during reentrant calls), totalDeposited equals the sum of deposits[a] over all addresses a. In particular withdraw() must decrement totalDeposited by exactly the amount it zeroes out of deposits[msg.sender], and must not clobber a deposit re-established by the caller during the ETH-transfer callback.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">portal_solvency<span class="muted">:382</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>address(this).balance &gt;= totalDeposited always holds: the portal always holds at least as much ETH as the sum of all recorded deposits, so a depositor&#39;s withdrawal can never fail for lack of funds.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">withdraw_reverts_without_active_deposit<span class="muted">:468</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>withdraw() must revert whenever deposits[msg.sender] == 0, regardless of the (_epoch, _numCheckpointsInEpoch, _leafIndex, _path) arguments supplied.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">withdraw_pays_exactly_recorded_deposit<span class="muted">:481</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>A successful withdraw() transfers exactly the pre-call value of deposits[msg.sender] wei, to msg.sender only. The paid amount must never be derivable from calldata, and no ETH may be sent to any other address during the call.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">withdraw_clears_record_and_accounting<span class="muted">:515</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>A successful withdraw() sets deposits[msg.sender] to 0 (unless the caller itself re-deposits reentrantly during the transfer) and decreases totalDeposited by exactly the amount transferred.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">withdraw_isolated_to_caller_state<span class="muted">:558</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>withdraw() must not modify deposits[u] for any u != msg.sender, and must not modify any contract state other than deposits[msg.sender] and totalDeposited.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">consumed_message_bound_to_caller_and_amount<span class="muted">:588</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The message passed to outbox.consume() must always be sender = (L2_CONTRACT, VERSION), recipient = (address(this), block.chainid), and content = sha256ToField(abi.encodePacked(bytes32(uint256(uint160(msg.sender)))), amount)) where amount == deposits[msg.sender]. No caller-supplied input may influence the sender, recipient, or content fields.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">consumed_message_content_bound_to_caller_and_amount<span class="muted">:611</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The message passed to outbox.consume() must always be sender = (L2_CONTRACT, VERSION), recipient = (address(this), block.chainid), and content = sha256ToField(abi.encodePacked(bytes32(uint256(uint160(msg.sender)))), amount)) where amount == deposits[msg.sender]. No caller-supplied input may influence the sender, recipient, or content fields.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">consume_failure_reverts_whole_withdrawal<span class="muted">:641</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>If outbox.consume() reverts (no root inserted for the epoch/checkpoint depth, leaf already nullified, invalid Merkle path, wrong recipient/chainId/version), the entire withdraw() reverts: no ETH leaves the contract and deposits/totalDeposited are unchanged.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">failed_eth_transfer_reverts_withdrawal<span class="muted">:674</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>If the ETH transfer to msg.sender fails (call returns false), the whole transaction must revert, leaving deposits[msg.sender] at its original non-zero value and totalDeposited unchanged, so the withdrawal can be retried.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">successful_withdraw_performs_one_successful_transfer<span class="muted">:703</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>If the ETH transfer to msg.sender fails (call returns false), the whole transaction must revert, leaving deposits[msg.sender] at its original non-zero value and totalDeposited unchanged, so the withdrawal can be retried.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">no_double_consumption_of_same_leaf<span class="muted">:723</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The same Outbox leaf can fund at most one payout: a second withdraw() by the same caller with identical (_epoch, _numCheckpointsInEpoch, _leafIndex, _path) must revert, either because deposits[msg.sender] is now zero or because the leaf is already nullified in the Outbox.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">withdrawal_proof_not_stealable_by_other_caller<span class="muted">:744</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>A caller B must not be able to complete a withdrawal using the epoch/leafIndex/path data of depositor A&#39;s L2-&gt;L1 message: because the reconstructed content is bound to msg.sender, front-running or copying another depositor&#39;s proof data must not yield a payout to B.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">per_address_payout_bounded_by_deposits<span class="muted">:426</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>Over the contract&#39;s lifetime, the cumulative wei paid out by withdraw() to any address never exceeds the cumulative wei that address supplied through deposit(); no caller can extract more ETH than they put in.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_record_growth_is_funded_by_owner<span class="muted">:57</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>Over the contract&#39;s lifetime, the cumulative wei paid out by withdraw() to any address never exceeds the cumulative wei that address supplied through deposit(); no caller can extract more ETH than they put in.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">reentrancy_via_unbounded_gas_eth_transfer<span class="muted">:777</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The payout uses msg.sender.call{value: amount}(&#34;&#34;) with all gas forwarded, and deposits[msg.sender] is zero at that moment, so the callee can reenter deposit() (or withdraw()). Any state write ordered after this call — or an accounting update that assumes deposits[msg.sender] is still zero on return — would let a reentrant deposit be erased or double-counted, desyncing totalDeposited from the deposits mapping or enabling a second payout for the same record.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">untrusted_dynamic_outbox_before_state_clear<span class="muted">:842</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>outbox.consume() is an external call to an address resolved dynamically and unvalidated via ROLLUP.getOutbox(), and it happens BEFORE deposits[msg.sender] is cleared. A replaced, zero, or malicious Outbox could reenter withdraw() while the deposit record is still non-zero, or accept a forged/never-settled message, allowing ETH payout without a genuine proved L2-&gt;L1 withdrawal; additionally the Outbox&#39;s nullifier bitmap does not carry across Outbox instances, so a leaf already consumed on one instance is replayable against a new one.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">malicious_outbox_reentrancy_is_reachable<span class="muted">:859</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>outbox.consume() is an external call to an address resolved dynamically and unvalidated via ROLLUP.getOutbox(), and it happens BEFORE deposits[msg.sender] is cleared. A replaced, zero, or malicious Outbox could reenter withdraw() while the deposit record is still non-zero, or accept a forged/never-settled message, allowing ETH payout without a genuine proved L2-&gt;L1 withdrawal; additionally the Outbox&#39;s nullifier bitmap does not carry across Outbox instances, so a leaf already consumed on one instance is replayable against a new one.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">malicious_outbox_double_payout_witness<span class="muted">:884</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>outbox.consume() is an external call to an address resolved dynamically and unvalidated via ROLLUP.getOutbox(), and it happens BEFORE deposits[msg.sender] is cleared. A replaced, zero, or malicious Outbox could reenter withdraw() while the deposit record is still non-zero, or accept a forged/never-settled message, allowing ETH payout without a genuine proved L2-&gt;L1 withdrawal; additionally the Outbox&#39;s nullifier bitmap does not carry across Outbox instances, so a leaf already consumed on one instance is replayable against a new one.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">untrusted_outbox_cannot_exceed_recorded_deposit<span class="muted">:893</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>outbox.consume() is an external call to an address resolved dynamically and unvalidated via ROLLUP.getOutbox(), and it happens BEFORE deposits[msg.sender] is cleared. A replaced, zero, or malicious Outbox could reenter withdraw() while the deposit record is still non-zero, or accept a forged/never-settled message, allowing ETH payout without a genuine proved L2-&gt;L1 withdrawal; additionally the Outbox&#39;s nullifier bitmap does not carry across Outbox instances, so a leaf already consumed on one instance is replayable against a new one.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">content_lacks_nonce_binding_to_specific_note<span class="muted">:949</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>The message content commits only to (depositor, amount) with no nonce, epoch, or note identifier, so all Outbox leaves for the same depositor and amount are interchangeable. A stale or duplicated leaf produced in an earlier deposit cycle (e.g. via two Outbox roots for one epoch, or a re-inserted root) can be used to satisfy a later withdrawal, decoupling the burn of the L2 DepositNote from the L1 payout — a depositor could recover their ETH while still holding live L2 posting rights, bypassing the deposit-based rate limit.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">no_rescue_path_permanently_locks_deposits<span class="muted">:984</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>deposits[u] can only be reduced by u&#39;s own successful withdraw(); there is no admin rescue, no alternative recipient parameter, and receive() credits nothing. A depositor who cannot produce a matching Outbox leaf (deposit never claimed on L2, note lost, chainId change, Outbox/rollup migration) or whose account reverts on plain ETH receipt has their ETH permanently locked, and directly-sent ETH is unrecoverable.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_record_reducible_only_by_owner_withdraw<span class="muted">:57</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>deposits[u] can only be reduced by u&#39;s own successful withdraw(); there is no admin rescue, no alternative recipient parameter, and receive() credits nothing. A depositor who cannot produce a matching Outbox leaf (deposit never claimed on L2, note lost, chainId change, Outbox/rollup migration) or whose account reverts on plain ETH receipt has their ETH permanently locked, and directly-sent ETH is unrecoverable.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">withdrawal_always_available_to_depositor<span class="muted">:1022</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>deposits[u] can only be reduced by u&#39;s own successful withdraw(); there is no admin rescue, no alternative recipient parameter, and receive() credits nothing. A depositor who cannot produce a matching Outbox leaf (deposit never claimed on L2, note lost, chainId change, Outbox/rollup migration) or whose account reverts on plain ETH receipt has their ETH permanently locked, and directly-sent ETH is unrecoverable.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">payout_requires_exactly_one_message_consumption<span class="muted">:57</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>No wei may leave the portal in a transaction in which no Outbox message consumption succeeded: every successful withdraw() must perform exactly one successful outbox.consume() call, and the number of successful consume() calls must equal the number of ETH payouts made by withdraw(). In particular there must be no code path (conditional branch, early return, or a consume dispatched to a target that silently succeeds) on which the portal transfers deposits[msg.sender] without a completed consumption of the reconstructed message.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">withdraw_has_no_extra_revert_conditions<span class="muted">:1057</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>withdraw() must revert only if (i) deposits[msg.sender] == 0, (ii) the outbox.consume() call reverts, or (iii) the ETH transfer to msg.sender returns false. No other condition may block a withdrawal: no admin/pause/timelock gate, no dependence on totalDeposited (e.g. an arithmetic failure of the totalDeposited decrement must not be reachable for a legitimate withdrawal), and no sequence of transactions by accounts other than msg.sender may turn a withdraw() that would have succeeded into one that reverts or that pays a different amount.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_record_never_mutates_between_nonzero_values<span class="muted">:57</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>deposits[u] may only transition from 0 to a fresh non-zero deposit amount, or from a non-zero amount to 0. No function may change a non-zero deposits[u] into a different non-zero value (no partial withdrawal, no top-up, no rewrite). This guarantees that the amount committed in the L1-&gt;L2 deposit message — the amount the L2 DepositNote holds and later hashes into the L2-&gt;L1 withdrawal content — is exactly the amount the portal reads back when reconstructing the Outbox message content at withdrawal time.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_record_representable_in_l2_encoding<span class="muted">:407</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>Every non-zero deposits[u] lies in [MIN_DEPOSIT, type(uint128).max]. The upper bound is required for withdrawability: the L2 contract carries the deposit amount as a u128 and hashes it into the L2-&gt;L1 content, so a recorded amount outside the u128 range could never be matched by any Outbox leaf and the ETH would be permanently unwithdrawable. The lower bound pins the record to an amount that a valid deposit could actually have created.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">version_and_bridge_wiring_never_cross_checked_with_rollup<span class="muted">:1166</span></td>
+        <td class="col-status"><span class="badge badge-bad">Violated</span></td>
+        <td>Whether a withdrawal can ever be consumed is decided entirely by fields the portal builds from unvalidated configuration: it stamps message.sender = (L2_CONTRACT, VERSION), where VERSION is a free constructor parameter, and the Outbox rejects any message whose sender.version differs from the Outbox&#39;s own immutable VERSION. The portal never cross-checks VERSION (or the L2 sender identity) against the Outbox it will actually call, and it is asymmetric about bridge resolution: INBOX is captured once at construction from ROLLUP.getInbox(), while the Outbox is re-resolved per call via ROLLUP.getOutbox(). Consequences: (a) a deploy-time VERSION mismatch leaves deposit() accepting ETH indefinitely while every withdraw() reverts inside the Outbox version check, permanently locking all deposits with no failure signal at deposit time; (b) after a rollup/version migration, getOutbox() returns an Outbox of a different version while deposits keep being routed through the cached old INBOX (old L2 instance), so already-recorded deposits become structurally unwithdrawable yet new deposits are still accepted. A correct implementation should validate the version/bridge wiring against the rollup (or pin the Outbox the same way the Inbox is pinned) so that every accepted deposit corresponds to a withdrawal message the queried Outbox will accept, and/or stop accepting deposits once the withdrawal leg is no longer consumable.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/22f004b5e817473da58665bb4f5c28c4?anonymousKey=74e2409dbb74c378eedad083ad5d581842e696e8" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">total_deposited_equals_sum_of_deposits<span class="muted">:58</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The storage variable `totalDeposited` is always exactly equal to the sum of `deposits[a]` over all addresses `a` (tracked with a ghost sum updated on every write to the `deposits` mapping).
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/298c4158b2a64121831e26699faae9e5?anonymousKey=b39b8f1cf25eaaf48323d6bf55e3dcf0367641ed" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">nonzero_deposit_at_least_min_deposit<span class="muted">:64</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>For every address `a`, if `deposits[a] != 0` then `deposits[a] &gt;= MIN_DEPOSIT` (every recorded active deposit respects the immutable minimum deposit threshold).
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/298c4158b2a64121831e26699faae9e5?anonymousKey=b39b8f1cf25eaaf48323d6bf55e3dcf0367641ed" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">deposit_fits_in_uint128<span class="muted">:70</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>For every address `a`, `deposits[a] &lt;= type(uint128).max` (each recorded deposit amount fits in 128 bits, as enforced at deposit time).
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/298c4158b2a64121831e26699faae9e5?anonymousKey=b39b8f1cf25eaaf48323d6bf55e3dcf0367641ed" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+      <tr>
+        <td class="col-name">portal_solvent_wrt_total_deposited<span class="muted">:76</span></td>
+        <td class="col-status"><span class="badge badge-ok">Verified</span></td>
+        <td>The portal&#39;s ETH balance always covers its recorded liabilities: `address(this).balance &gt;= totalDeposited`.
+        </td>
+        <td class="col-link"><a href="https://prover.certora.com/output/60724/298c4158b2a64121831e26699faae9e5?anonymousKey=b39b8f1cf25eaaf48323d6bf55e3dcf0367641ed" target="_blank" rel="noopener">prover run</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="report-foot">
+  Coverage: 51 CVL rules across 1 high-level properties
+  (42–42 properties each).
+  Coverage complete: <strong>Yes</strong>.
+  6 rule(s) not attributed to any property were dropped.
+</footer>
+
+</div>
+</body>
+</html>
