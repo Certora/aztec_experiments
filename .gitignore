@@ -27,3 +27,11 @@ billboard/test/*.pid
 # Scratch/tmp files
 tmp_*.mjs
 tmp_*.js
+
+# Certora directories
+**/.certora_internal
+**/.CertoraProverLiteReports
+
+# Forge build output
+billboard/portal/cache/
+billboard/portal/out/build-info/
